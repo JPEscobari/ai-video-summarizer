@@ -13,7 +13,7 @@ OUTPUT_DIR = PROJECT_ROOT / "outputs"
 
 # Speech recognition (fixed step in the main experiment)
 WHISPER_MODEL = "medium"        # faster-whisper model size
-WHISPER_DEVICE = "cuda"         # "cuda" on the RTX 4060, "cpu" as a fallback
+WHISPER_DEVICE = "cuda"         # "cuda" on the RTX 4050, "cpu" as a fallback
 WHISPER_COMPUTE_TYPE = "float16"  # use "int8" on CPU
 
 # Summarizer models, as Ollama names them (default tags are 4-bit quantized)
@@ -24,7 +24,10 @@ LLMS = {
 
 # Settings shared by every LLM so the comparison is fair
 OLLAMA_URL = "http://localhost:11434"
-NUM_CTX = 8192          # context window in tokens (Llama 3 8B's maximum)
+NUM_CTX = 4096          # context window in tokens. The longest prompt (a 1,500-word
+                        # chunk plus instructions) is about 2,100 tokens, so 4K is
+                        # enough, and it keeps both 4-bit models fully in the
+                        # RTX 4050's 6 GB of GPU memory.
 TEMPERATURE = 0.0       # deterministic output
 SEED = 42
 

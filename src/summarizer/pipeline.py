@@ -67,7 +67,7 @@ def run_video(video_path: str | Path, llm: str, out_dir: str | Path = config.OUT
     out_dir.mkdir(parents=True, exist_ok=True)
 
     trans = transcribe_video(video_path, out_dir)
-    free_gpu_memory()  # Whisper and the LLM take turns on the 8 GB GPU
+    free_gpu_memory()  # Whisper and the LLM take turns on the 6 GB GPU
     summ = summarize_text(trans["transcript"], llm, chunk_size)
 
     result = {**trans, **summ}

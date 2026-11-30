@@ -40,7 +40,7 @@ def segments_to_text(segments: list[dict]) -> str:
 
 
 def free_gpu_memory() -> None:
-    """Unload Whisper so the LLM has the whole 8 GB of GPU memory."""
+    """Unload Whisper so the LLM has the whole 6 GB of GPU memory."""
     import gc
     _load_model.cache_clear()  # drop our reference to the model
     gc.collect()               # CTranslate2 releases GPU memory when the model is freed

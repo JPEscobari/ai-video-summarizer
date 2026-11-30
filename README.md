@@ -20,9 +20,9 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `tests/` | Unit tests |
 | `data/`, `outputs/` | Inputs and results (not committed) |
 
-## Setup (Windows laptop, WSL Ubuntu, RTX 4060)
+## Setup (Windows laptop, WSL Ubuntu, RTX 4050)
 
-1. **GPU check.** Keep the NVIDIA driver up to date in Windows (WSL uses the Windows driver; do not install a Linux driver). In Ubuntu, run `nvidia-smi`: it should list the RTX 4060.
+1. **GPU check.** Keep the NVIDIA driver up to date in Windows (WSL uses the Windows driver; do not install a Linux driver). In Ubuntu, run `nvidia-smi`: it should list the RTX 4050.
 2. **System packages:**
    ```bash
    sudo apt update && sudo apt install -y ffmpeg git python3-venv python3-pip
