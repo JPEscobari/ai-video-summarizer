@@ -11,3 +11,6 @@ outputs/
 *.mp4
 *.mkv
 .env
+
+# Claude Code configuration files
+CLAUDE.local.md
