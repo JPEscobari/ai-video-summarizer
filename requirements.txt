@@ -1,0 +1,10 @@
+# Core pipeline
+faster-whisper>=1.1
+requests>=2.31
+
+# GPU libraries for faster-whisper (CUDA 12 + cuDNN 9) on Linux / WSL
+nvidia-cublas-cu12
+nvidia-cudnn-cu12==9.*
+
+# Tests
+pytest>=8.0

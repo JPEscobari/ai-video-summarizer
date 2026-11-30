@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Large or private files: never commit these
+data/
+outputs/
+*.wav
+*.mp4
+*.mkv
+.env
