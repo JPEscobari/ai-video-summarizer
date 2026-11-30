@@ -37,7 +37,8 @@ def generate(prompt: str, model: str, num_ctx: int = config.NUM_CTX) -> str:
             "model": model,
             "prompt": prompt,
             "stream": False,
-            "options": {"temperature": config.TEMPERATURE, "seed": config.SEED, "num_ctx": num_ctx},
+            "options": {"temperature": config.TEMPERATURE, "seed": config.SEED, "num_ctx": num_ctx,
+                        "num_gpu": config.NUM_GPU_LAYERS},
         },
         timeout=600,
     )

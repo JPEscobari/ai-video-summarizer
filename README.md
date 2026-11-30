@@ -16,7 +16,9 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `src/summarizer/clean.py` | Stage 3: cleaning and chunking |
 | `src/summarizer/summarize.py` | Stage 4: map-reduce summarization through Ollama |
 | `src/summarizer/pipeline.py` | All stages together, with timing |
+| `src/summarizer/reference.py` | Reference transcripts for clips (reads OCW PDFs, aligns the clip) |
 | `scripts/run_video.py` | Command-line tool for one video |
+| `scripts/make_clip.py` | Cuts a test clip from a full lecture, with its reference transcript |
 | `tests/` | Unit tests |
 | `data/`, `outputs/` | Inputs and results (not committed) |
 
@@ -40,10 +42,14 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
    source .venv/bin/activate
    pip install -r requirements.txt
    ```
-5. **Let faster-whisper find the CUDA libraries.** Run this in each new terminal after activating the venv (or add it to `~/.bashrc`):
+5. **Ollama memory settings** (so the models fit the 6 GB GPU as far as possible):
    ```bash
-   export LD_LIBRARY_PATH=$(python3 -c 'import os, nvidia.cublas.lib, nvidia.cudnn.lib; print(os.path.dirname(nvidia.cublas.lib.__file__) + ":" + os.path.dirname(nvidia.cudnn.lib.__file__))')
+   sudo mkdir -p /etc/systemd/system/ollama.service.d
+   printf '[Service]\nEnvironment="OLLAMA_FLASH_ATTENTION=1"\nEnvironment="OLLAMA_KV_CACHE_TYPE=q8_0"\n' | sudo tee /etc/systemd/system/ollama.service.d/override.conf
+   sudo systemctl daemon-reload && sudo systemctl restart ollama
    ```
+
+faster-whisper finds the pip-installed CUDA libraries by itself (see `transcribe.py`), so no `LD_LIBRARY_PATH` setup is needed.
 
 ## Usage
 
@@ -52,5 +58,16 @@ pytest                                   # unit tests (no GPU needed)
 python scripts/run_video.py --video data/videos/lecture1.mp4 --llm llama3-8b
 python scripts/run_video.py --video data/videos/lecture1.mp4 --llm mistral-7b
 ```
+
+### Making a test clip from a full MIT OCW lecture
+
+OCW lectures are 40-80 minutes and their official transcripts are PDFs without timestamps. `make_clip.py` cuts a clip (snapping both ends to pauses in speech), transcribes it, and finds the same span in the official transcript to use as the WER reference:
+
+```bash
+python scripts/make_clip.py --video data/raw/Lecture3.mp4 --transcript data/raw/Lecture3.pdf \
+    --start 5:00 --minutes 6 --name lecture3
+```
+
+This writes `data/videos/lecture3.mp4`, `data/references/lecture3.txt` and `data/references/lecture3.align.json` (cut times and boundary match scores; a score below 0.6 means the reference should be checked by hand).
 
 Results are saved in `outputs/` as JSON: transcript with timestamps, chunk summaries, final summary and timings.

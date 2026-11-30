@@ -6,9 +6,39 @@ from pathlib import Path
 from . import config
 
 
+def _preload_cuda_libraries() -> None:
+    """Load the pip-installed cuBLAS and cuDNN so faster-whisper can find them.
+
+    Without this, every terminal would need LD_LIBRARY_PATH set by hand. Loading
+    a library with RTLD_GLOBAL makes it visible to later lookups by name.
+    Does nothing if the nvidia-* packages are not installed (e.g. CPU only).
+    """
+    import ctypes
+    try:
+        import nvidia.cublas.lib
+        import nvidia.cudnn.lib
+    except ImportError:
+        return
+    libs = [p for pkg in (nvidia.cublas.lib, nvidia.cudnn.lib)
+            for folder in pkg.__path__ for p in sorted(Path(folder).glob("*.so*"))]
+    # Some libraries depend on others in the list: retry until nothing new loads
+    while libs:
+        failed = []
+        for lib in libs:
+            try:
+                ctypes.CDLL(str(lib), mode=ctypes.RTLD_GLOBAL)
+            except OSError:
+                failed.append(lib)
+        if len(failed) == len(libs):
+            return  # the rest cannot load; faster-whisper will report the real error
+        libs = failed
+
+
 @lru_cache(maxsize=2)
 def _load_model(size: str, device: str, compute_type: str):
     # Imported here so the rest of the project works without a GPU stack
+    if device == "cuda":
+        _preload_cuda_libraries()
     from faster_whisper import WhisperModel
     return WhisperModel(size, device=device, compute_type=compute_type)
 

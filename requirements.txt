@@ -8,3 +8,6 @@ nvidia-cudnn-cu12==9.*
 
 # Tests
 pytest>=8.0
+
+# Reading the official OCW transcripts (PDF)
+pypdf>=4.0
