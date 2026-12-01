@@ -41,3 +41,8 @@ MIN_CHUNKS = 2          # every input is split into at least 2 chunks, so every 
                         # goes through the same map-reduce path. Without this, the
                         # 6-minute clips (730-1,100 words) were 1 chunk or 2 depending
                         # on their length. The single-prompt ablation sets it to 1.
+MAX_REDUCE_ROUNDS = 5   # when the part summaries are too long for one reduce prompt, they
+                        # are reduced in groups first, at most this many rounds. Mistral
+                        # sometimes rewrites ~1,000 words of part summaries at almost the
+                        # same length, so without a limit the loop never ended (QMSum
+                        # education_4). The finished runs needed at most 4 rounds.

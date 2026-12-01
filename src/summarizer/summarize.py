@@ -103,14 +103,17 @@ def summarize(text: str, model: str, chunk_size: int = config.CHUNK_WORDS,
 
     # A single chunk needs no reduce step, but we still run it so every
     # summary has the same final format (paragraphs, not bullets)
-    level = partials
+    level, rounds = partials, 0
     while True:
         joined = "\n\n".join(level)
-        if len(joined.split()) <= chunk_size or len(level) == 1:
+        if len(joined.split()) <= chunk_size or len(level) == 1 or rounds == config.MAX_REDUCE_ROUNDS:
             final = generate(REDUCE_PROMPT.format(text=joined), model)
             break
-        # Too long to reduce in one prompt: reduce in groups first
+        # Too long to reduce in one prompt: reduce in groups first. The round
+        # limit guarantees an end when a model barely shortens its input.
         groups = chunk_words(joined, chunk_size)
         level = [generate(REDUCE_PROMPT.format(text=g), model) for g in groups]
+        rounds += 1
 
-    return {"summary": final, "chunk_summaries": partials, "num_chunks": len(chunks)}
+    return {"summary": final, "chunk_summaries": partials, "num_chunks": len(chunks),
+            "reduce_rounds": rounds}
