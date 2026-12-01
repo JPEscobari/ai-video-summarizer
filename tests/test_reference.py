@@ -69,3 +69,10 @@ def test_wer_whisper_normalizer_ignores_formatting():
     ref, hyp = "OK, pick 1 to 448, um, in colour.", "okay pick one to 448 in color"
     assert wer(ref, hyp, "basic")["wer"] > 0
     assert wer(ref, hyp, "whisper")["wer"] == 0.0
+
+
+def test_rouge_identical_and_disjoint():
+    from summarizer.metrics import rouge
+    same = rouge("The loop stops when the condition is false.", "The loop stops when the condition is false.")
+    assert same == {"rouge1": 1.0, "rouge2": 1.0, "rougeL": 1.0}
+    assert rouge("while loops repeat code", "tuples are immutable")["rouge1"] == 0.0

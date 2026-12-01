@@ -21,6 +21,8 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `src/summarizer/reference.py` | Reference transcripts for clips (reads OCW PDFs, aligns the clip) |
 | `scripts/run_video.py` | Command-line tool for one video |
 | `scripts/eval_wer.py` | Whisper WER on every clip with a reference, saved to `outputs/wer.csv` |
+| `scripts/run_benchmark.py` | Summarizes QMSum or the VT-SSum sample with both LLMs (resumable) |
+| `scripts/eval_summaries.py` | ROUGE, BERTScore and paired Wilcoxon tests for benchmark summaries |
 | `scripts/check_prompts.py` | Checks the prompts on held-out dev passages (no preface lines) |
 | `scripts/make_clip.py` | Cuts a test clip from a full lecture, with its reference transcript |
 | `tests/` | Unit tests |
@@ -90,7 +92,14 @@ Results are saved in `outputs/` as JSON: transcript with timestamps, chunk summa
 ```bash
 python scripts/eval_wer.py         # WER of each clip (needs the pipeline's transcripts in outputs/)
 python scripts/check_prompts.py    # prompt check on held-out passages (words 4,000-5,000 of each lecture)
+
+python scripts/run_benchmark.py --dataset vtssum    # ~50 min; safe to stop and restart
+python scripts/run_benchmark.py --dataset qmsum     # ~1.5 h
+python scripts/eval_summaries.py --dataset vtssum   # ROUGE + BERTScore -> outputs/scores_vtssum.csv
+python scripts/eval_summaries.py --dataset qmsum
 ```
+
+Keep GPU-heavy apps closed during runs: both LLMs are forced fully onto the 6 GB GPU (`NUM_GPU_LAYERS`), so another app taking GPU memory makes Ollama fail instead of slowing down. BERTScore truncates texts at 512 tokens; many VT-SSum references are longer.
 
 `eval_wer.py` reports two values per clip: `wer` (lowercase, no punctuation: the main result) and `wer_normalized` (also applies the English text normalizer from the Whisper paper, so numbers, spellings and filler sounds do not count as errors).
 

@@ -55,7 +55,12 @@ def generate(prompt: str, model: str, num_ctx: int = config.NUM_CTX) -> str:
         body["system"] = SYSTEM_PROMPT
     response = requests.post(f"{config.OLLAMA_URL}/api/generate", json=body, timeout=600)
     response.raise_for_status()
-    return response.json()["response"].strip()
+    data = response.json()
+    # "length" means the reply hit the context limit and was cut off mid-text
+    if data.get("done_reason") == "length":
+        raise RuntimeError(f"{model} ran out of context ({num_ctx} tokens); the reply was cut off. "
+                           "Use a smaller chunk size.")
+    return data["response"].strip()
 
 
 WARMUP_PROMPT = "Reply with one word: ready"

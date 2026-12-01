@@ -66,3 +66,35 @@ def wer(reference: str, hypothesis: str, normalizer: str = "basic") -> dict:
         "reference_words": n,
         "hypothesis_words": len(hyp.split()),
     }
+
+
+ROUGE_TYPES = ("rouge1", "rouge2", "rougeL")
+
+
+def rouge(reference: str, summary: str) -> dict:
+    """ROUGE-1, ROUGE-2 and ROUGE-L F1 (Lin, 2004), with Porter stemming.
+
+    F1 rather than recall: the references range from ~110 words (QMSum) to
+    ~380 words (VT-SSum), and recall alone would reward longer summaries.
+    """
+    from rouge_score import rouge_scorer
+
+    scorer = rouge_scorer.RougeScorer(list(ROUGE_TYPES), use_stemmer=True)
+    scores = scorer.score(reference, summary)
+    return {name: round(scores[name].fmeasure, 4) for name in ROUGE_TYPES}
+
+
+def bertscore(references: list[str], summaries: list[str], batch_size: int = 8) -> list[float]:
+    """BERTScore F1 (Zhang et al., 2020) for each (reference, summary) pair.
+
+    Uses the package default for English (roberta-large) with baseline
+    rescaling, so scores spread over a readable range instead of all sitting
+    near 0.85. The model reads at most 512 tokens per text, so longer texts
+    are cut at that point (some VT-SSum references are longer).
+    Runs on the GPU when available; do not run it while Ollama holds the GPU.
+    """
+    from bert_score import score
+
+    _, _, f1 = score(summaries, references, lang="en", rescale_with_baseline=True,
+                     batch_size=batch_size, verbose=False)
+    return [round(float(x), 4) for x in f1]
