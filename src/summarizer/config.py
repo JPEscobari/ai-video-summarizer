@@ -36,4 +36,8 @@ TEMPERATURE = 0.0       # deterministic output
 SEED = 42
 
 # Chunking (main experiment; the ablation also tries 500 and 1500)
-CHUNK_WORDS = 1000
+CHUNK_WORDS = 1000      # maximum words per chunk; chunks are equal-sized (clean.split_even)
+MIN_CHUNKS = 2          # every input is split into at least 2 chunks, so every summary
+                        # goes through the same map-reduce path. Without this, the
+                        # 6-minute clips (730-1,100 words) were 1 chunk or 2 depending
+                        # on their length. The single-prompt ablation sets it to 1.

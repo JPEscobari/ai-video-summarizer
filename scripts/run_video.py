@@ -18,12 +18,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Summarize a lecture video.")
     parser.add_argument("--video", required=True, help="Path to an mp4/mkv file")
     parser.add_argument("--llm", default="llama3-8b", choices=list(config.LLMS), help="Summarizer model")
-    parser.add_argument("--chunk-size", type=int, default=config.CHUNK_WORDS, help="Words per chunk")
+    parser.add_argument("--chunk-size", type=int, default=config.CHUNK_WORDS, help="Maximum words per chunk")
+    parser.add_argument("--min-chunks", type=int, default=config.MIN_CHUNKS,
+                        help="Split into at least this many chunks (1 = allow a single prompt)")
     parser.add_argument("--out", default=str(config.OUTPUT_DIR), help="Output folder")
     args = parser.parse_args()
 
     try:
-        result = run_video(args.video, args.llm, args.out, args.chunk_size)
+        result = run_video(args.video, args.llm, args.out, args.chunk_size, args.min_chunks)
     except (FileNotFoundError, ValueError, RuntimeError) as err:
         print(f"Error: {err}", file=sys.stderr)
         sys.exit(1)

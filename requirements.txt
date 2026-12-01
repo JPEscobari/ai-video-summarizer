@@ -11,3 +11,8 @@ pytest>=8.0
 
 # Reading the official OCW transcripts (PDF)
 pypdf>=4.0
+
+# Evaluation
+jiwer>=3.0
+whisper-normalizer>=0.1.12
+pandas>=2.0

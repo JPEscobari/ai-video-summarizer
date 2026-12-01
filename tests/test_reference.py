@@ -44,3 +44,28 @@ def test_find_clip_span_with_asr_errors():
 def test_find_clip_span_too_short():
     with pytest.raises(ValueError):
         find_clip_span("just a few words", REFERENCE, probe_words=10)
+
+
+def test_wer_ignores_case_and_punctuation():
+    from summarizer.metrics import wer
+    assert wer("Hello, World! It's fine.", "hello world it's fine")["wer"] == 0.0
+
+
+def test_wer_counts_each_error_type():
+    from summarizer.metrics import wer
+    # reference: 5 words; "the"->"a" (S), "quick" missing (D), "very" extra (I)
+    r = wer("the quick brown fox jumps", "a brown fox very jumps")
+    assert (r["substitutions"], r["deletions"], r["insertions"]) == (1, 1, 1)
+    assert r["reference_words"] == 5 and r["wer"] == 0.6
+
+
+def test_wer_splits_code_names_and_hyphens():
+    from summarizer.metrics import wer
+    assert wer("call is_even on the right-hand side", "call is even on the right hand side")["wer"] == 0.0
+
+
+def test_wer_whisper_normalizer_ignores_formatting():
+    from summarizer.metrics import wer
+    ref, hyp = "OK, pick 1 to 448, um, in colour.", "okay pick one to 448 in color"
+    assert wer(ref, hyp, "basic")["wer"] > 0
+    assert wer(ref, hyp, "whisper")["wer"] == 0.0

@@ -16,8 +16,11 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `src/summarizer/clean.py` | Stage 3: cleaning and chunking |
 | `src/summarizer/summarize.py` | Stage 4: map-reduce summarization through Ollama |
 | `src/summarizer/pipeline.py` | All stages together, with timing |
+| `src/summarizer/metrics.py` | Evaluation metrics (WER, with basic and Whisper-style normalization) |
 | `src/summarizer/reference.py` | Reference transcripts for clips (reads OCW PDFs, aligns the clip) |
 | `scripts/run_video.py` | Command-line tool for one video |
+| `scripts/eval_wer.py` | Whisper WER on every clip with a reference, saved to `outputs/wer.csv` |
+| `scripts/check_prompts.py` | Checks the prompts on held-out dev passages (no preface lines) |
 | `scripts/make_clip.py` | Cuts a test clip from a full lecture, with its reference transcript |
 | `tests/` | Unit tests |
 | `data/`, `outputs/` | Inputs and results (not committed) |
@@ -71,3 +74,13 @@ python scripts/make_clip.py --video data/raw/Lecture3.mp4 --transcript data/raw/
 This writes `data/videos/lecture3.mp4`, `data/references/lecture3.txt` and `data/references/lecture3.align.json` (cut times and boundary match scores; a score below 0.6 means the reference should be checked by hand).
 
 Results are saved in `outputs/` as JSON: transcript with timestamps, chunk summaries, final summary and timings.
+
+### Evaluation
+
+```bash
+python scripts/eval_wer.py         # WER of each clip (needs the pipeline's transcripts in outputs/)
+python scripts/check_prompts.py    # prompt check on held-out passages (words 4,000-5,000 of each lecture)
+```
+
+`eval_wer.py` reports two values per clip: `wer` (lowercase, no punctuation: the main result) and `wer_normalized` (also applies the English text normalizer from the Whisper paper, so numbers, spellings and filler sounds do not count as errors).
+

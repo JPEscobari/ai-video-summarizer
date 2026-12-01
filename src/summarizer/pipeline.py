@@ -10,7 +10,7 @@ from pathlib import Path
 from . import config
 from .audio import extract_audio
 from .clean import clean_text
-from .summarize import summarize
+from .summarize import summarize, warm_up
 from .transcribe import free_gpu_memory, segments_to_text, transcribe
 
 SUPPORTED_EXTENSIONS = {".mp4", ".mkv", ".mov", ".webm", ".avi"}
@@ -44,16 +44,20 @@ def transcribe_video(video_path: str | Path, work_dir: str | Path,
     return result
 
 
-def summarize_text(text: str, llm: str, chunk_size: int = config.CHUNK_WORDS) -> dict:
+def summarize_text(text: str, llm: str, chunk_size: int = config.CHUNK_WORDS,
+                   min_chunks: int = config.MIN_CHUNKS) -> dict:
     """Stages 3-4 on any transcript (used for videos, QMSum and VT-SSum alike)."""
     cleaned = clean_text(text)
     if not cleaned:
         raise ValueError("The transcript is empty: no speech was detected.")
+    model = config.LLMS.get(llm, llm)
+    warm_up(model)  # not timed: loads the model and resets its prompt cache
     t0 = time.perf_counter()
-    result = summarize(cleaned, config.LLMS.get(llm, llm), chunk_size=chunk_size)
+    result = summarize(cleaned, model, chunk_size=chunk_size, min_chunks=min_chunks)
     result.update({
         "llm": llm,
         "chunk_size": chunk_size,
+        "min_chunks": min_chunks,
         "input_words": len(cleaned.split()),
         "seconds_summarize": round(time.perf_counter() - t0, 2),
     })
@@ -61,14 +65,14 @@ def summarize_text(text: str, llm: str, chunk_size: int = config.CHUNK_WORDS) ->
 
 
 def run_video(video_path: str | Path, llm: str, out_dir: str | Path = config.OUTPUT_DIR,
-              chunk_size: int = config.CHUNK_WORDS) -> dict:
+              chunk_size: int = config.CHUNK_WORDS, min_chunks: int = config.MIN_CHUNKS) -> dict:
     """Run every stage on one video and save the result as JSON."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     trans = transcribe_video(video_path, out_dir)
     free_gpu_memory()  # Whisper and the LLM take turns on the 6 GB GPU
-    summ = summarize_text(trans["transcript"], llm, chunk_size)
+    summ = summarize_text(trans["transcript"], llm, chunk_size, min_chunks)
 
     result = {**trans, **summ}
     total = result["seconds_extract"] + result["seconds_transcribe"] + result["seconds_summarize"]

@@ -43,3 +43,49 @@ def test_long_sentence_is_hard_split():
 def test_bad_chunk_size():
     with pytest.raises(ValueError):
         chunk_words("hello.", 0)
+
+
+# --- split_even -------------------------------------------------------------
+from summarizer.clean import split_even  # noqa: E402
+
+
+def _sentences(n_sentences, words_each=10):
+    return " ".join(" ".join(["word"] * (words_each - 1) + [f"end{i}."]) for i in range(n_sentences))
+
+
+def test_split_even_balances_instead_of_leaving_a_scrap():
+    text = _sentences(110)                      # 1,100 words
+    parts = split_even(text, max_words=1000)
+    assert [len(p.split()) for p in parts] == [550, 550]
+
+
+def test_split_even_min_parts_forces_two_chunks():
+    text = _sentences(80)                       # 800 words: fits in one chunk
+    assert len(split_even(text, 1000, min_parts=1)) == 1
+    assert [len(p.split()) for p in split_even(text, 1000, min_parts=2)] == [400, 400]
+
+
+def test_split_even_long_text_respects_max_words():
+    text = _sentences(900)                      # 9,000 words
+    parts = split_even(text, 1000, min_parts=2)
+    assert len(parts) == 9
+    assert all(len(p.split()) <= 1000 for p in parts)
+    assert " ".join(parts) == text              # nothing lost or reordered
+
+
+def test_split_even_cuts_only_at_sentence_ends():
+    text = _sentences(30, words_each=7)
+    for part in split_even(text, 100, min_parts=2):
+        assert part.endswith(".")
+
+
+def test_split_even_hard_splits_unpunctuated_text():
+    text = " ".join(["word"] * 2500)            # no sentence ends at all
+    parts = split_even(text, 1000, min_parts=2)
+    assert len(parts) == 3 and all(len(p.split()) <= 1000 for p in parts)
+    assert sum(len(p.split()) for p in parts) == 2500
+
+
+def test_split_even_tiny_text():
+    assert split_even("", 1000, 2) == []
+    assert split_even("Only one.", 1000, 2) == ["Only", "one."]

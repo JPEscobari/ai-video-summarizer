@@ -1,5 +1,6 @@
 """Stage 3: clean the transcript and split it into chunks."""
 
+import math
 import re
 
 # Spoken fillers that carry no meaning. Kept short on purpose: words like
@@ -52,3 +53,46 @@ def chunk_words(text: str, n: int) -> list[str]:
     if current:
         chunks.append(" ".join(current))
     return chunks
+
+
+def split_even(text: str, max_words: int, min_parts: int = 1) -> list[str]:
+    """Split text into equal-sized chunks of at most about max_words words.
+
+    Uses the smallest number of parts k with every part <= max_words (and
+    k >= min_parts), then cuts at the sentence ends closest to 1/k, 2/k, ...
+    of the text. Unlike chunk_words, the last chunk is never a small leftover:
+    a 1,100-word text with max_words=1000 becomes two ~550-word chunks, not
+    1,000 + 100.
+    """
+    if max_words <= 0 or min_parts <= 0:
+        raise ValueError("max_words and min_parts must be positive")
+    total = len(text.split())
+    if total == 0:
+        return []
+    k = min(total, max(min_parts, math.ceil(total / max_words)))
+    target = total / k
+
+    # Sentences are the cutting units; a sentence longer than one part
+    # (common in unpunctuated transcripts) is hard-split into smaller pieces
+    piece = max(1, int(target // 2))
+    units = []
+    for sentence in re.split(r"(?<=[.?!])\s+", text.strip()):
+        words = sentence.split()
+        units.extend(words[i:i + piece] for i in range(0, len(words), piece))
+
+    # Word count at the end of each unit, then the cut closest to each j*target
+    ends, count = [], 0
+    for unit in units:
+        count += len(unit)
+        ends.append(count)
+    cuts, prev = [], 0
+    for j in range(1, k):
+        # Leave at least one unit for each remaining part
+        candidates = range(prev + 1, len(units) - (k - 1 - j))
+        if not candidates:
+            break
+        cut = min(candidates, key=lambda c: abs(ends[c - 1] - j * target))
+        cuts.append(cut)
+        prev = cut
+    bounds = [0, *cuts, len(units)]
+    return [" ".join(w for unit in units[a:b] for w in unit) for a, b in zip(bounds, bounds[1:])]
