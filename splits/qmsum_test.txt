@@ -1,0 +1,36 @@
+# QMSum test meetings (all 35) and the whole-meeting query used as reference
+Bed003	Summarize the meeting
+Bed008	Summarize the whole meeting.
+Bed016	Summarize the meeting
+Bmr006	What was the overall discussion of the meeting?
+Bmr014	What were the topics talked about in the meeting?
+Bmr023	What was the general discussion of the meeting?
+Bro004	Summarize the meeting
+Bro019	Summarize the meeting
+Bro027	Summarize the meeting
+ES2004a	Summarize the whole meeting.
+ES2004b	Summarize the whole meeting.
+ES2004c	Summarize the whole meeting.
+ES2004d	Summarize the whole meeting.
+ES2011a	Summarize the whole meeting.
+ES2011b	Summarize the whole meeting.
+ES2011c	Summarize the whole meeting.
+ES2011d	Summarize the whole meeting.
+IS1003a	Summarize the whole meeting.
+IS1003b	Summarize the whole meeting.
+IS1003c	Summarize the whole meeting.
+IS1003d	Summarize the whole meeting.
+TS3004a	Summarize the whole meeting.
+TS3004b	Summarize the whole meeting.
+TS3004c	Summarize the whole meeting.
+TS3004d	Summarize the whole meeting.
+TS3011a	Summarize the whole meeting.
+TS3011b	Summarize the whole meeting.
+TS3011c	Summarize the whole meeting.
+TS3011d	Summarize the whole meeting.
+covid_4	Summarize the whole meeting.
+covid_9	Summarize the whole meeting.
+education_13	Summarize the whole meeting.
+education_17	Summarize the whole meeting.
+education_4	Summarize the whole meeting.
+education_9	Summarize the whole meeting.

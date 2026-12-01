@@ -16,6 +16,7 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `src/summarizer/clean.py` | Stage 3: cleaning and chunking |
 | `src/summarizer/summarize.py` | Stage 4: map-reduce summarization through Ollama |
 | `src/summarizer/pipeline.py` | All stages together, with timing |
+| `src/summarizer/datasets.py` | Loads QMSum and the VT-SSum sample as (id, transcript, reference) |
 | `src/summarizer/metrics.py` | Evaluation metrics (WER, with basic and Whisper-style normalization) |
 | `src/summarizer/reference.py` | Reference transcripts for clips (reads OCW PDFs, aligns the clip) |
 | `scripts/run_video.py` | Command-line tool for one video |
@@ -53,6 +54,15 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
    ```
 
 faster-whisper finds the pip-installed CUDA libraries by itself (see `transcribe.py`), so no `LD_LIBRARY_PATH` setup is needed.
+
+6. **Benchmark data** (QMSum and the VT-SSum test split, ~235 MB; kept out of git):
+   ```bash
+   mkdir -p data/datasets && cd data/datasets
+   git clone --depth 1 https://github.com/Yale-LILY/QMSum.git qmsum
+   git clone --depth 1 --filter=blob:none --sparse https://github.com/Dod-o/VT-SSum.git vt-ssum
+   cd vt-ssum && git sparse-checkout set test && cd ../../..
+   ```
+   `src/summarizer/datasets.py` loads both into the same format. The VT-SSum sample (50 of the 962 test lectures, fixed seed) and the QMSum queries used are listed in `splits/`.
 
 ## Usage
 
