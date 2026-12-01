@@ -16,6 +16,7 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `src/summarizer/clean.py` | Stage 3: cleaning and chunking |
 | `src/summarizer/summarize.py` | Stage 4: map-reduce summarization through Ollama |
 | `src/summarizer/pipeline.py` | All stages together, with timing |
+| `src/summarizer/judge.py` | LLM-as-a-judge: Gemini rubric, bias controls, retries |
 | `src/summarizer/datasets.py` | Loads QMSum and the VT-SSum sample as (id, transcript, reference) |
 | `src/summarizer/metrics.py` | Evaluation metrics (WER, with basic and Whisper-style normalization) |
 | `src/summarizer/reference.py` | Reference transcripts for clips (reads OCW PDFs, aligns the clip) |
@@ -23,6 +24,7 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `scripts/eval_wer.py` | Whisper WER on every clip with a reference, saved to `outputs/wer.csv` |
 | `scripts/run_benchmark.py` | Summarizes QMSum or the VT-SSum sample with both LLMs (resumable) |
 | `scripts/eval_summaries.py` | ROUGE, BERTScore and paired Wilcoxon tests for benchmark summaries |
+| `scripts/run_judge.py` | Rates every summary with the Gemini judge (4-criterion rubric, resumable) |
 | `scripts/check_prompts.py` | Checks the prompts on held-out dev passages (no preface lines) |
 | `scripts/make_clip.py` | Cuts a test clip from a full lecture, with its reference transcript |
 | `tests/` | Unit tests |
@@ -97,7 +99,11 @@ python scripts/run_benchmark.py --dataset vtssum    # ~50 min; safe to stop and 
 python scripts/run_benchmark.py --dataset qmsum     # ~1.5 h
 python scripts/eval_summaries.py --dataset vtssum   # ROUGE + BERTScore -> outputs/scores_vtssum.csv
 python scripts/eval_summaries.py --dataset qmsum
+
+python scripts/run_judge.py --set lectures         # Gemini judge; also --set vtssum / qmsum
 ```
+
+The judge needs a Gemini API key in a `.env` file in the project folder (`GEMINI_API_KEY=...`; the file is git-ignored). It uses `gemini-3.6-flash` on the paid tier: on the free tier, Flash was overloaded and Flash-Lite missed factual errors in testing. The main experiment uses about 3M input and 0.5M output tokens.
 
 Keep GPU-heavy apps closed during runs: both LLMs are forced fully onto the 6 GB GPU (`NUM_GPU_LAYERS`), so another app taking GPU memory makes Ollama fail instead of slowing down. BERTScore truncates texts at 512 tokens; many VT-SSum references are longer.
 
