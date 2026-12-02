@@ -5,6 +5,8 @@ Examples (from the project folder, with the venv active):
     python scripts/run_benchmark.py --dataset vtssum
     python scripts/run_benchmark.py --dataset qmsum --limit 2          # quick test
     python scripts/run_benchmark.py --dataset qmsum --chunk-size 500 --tag chunk500   # ablation
+    python scripts/run_benchmark.py --dataset vtssum --chunk-size 3000 --min-chunks 1 \
+        --ids-file splits/nochunk_vtssum.txt --tag nochunk     # no-chunking ablation
 
 Results go to outputs/benchmarks/<dataset>[_<tag>]/<llm>/<id>.json. The run can
 be stopped and restarted at any time: items that already have a result are
@@ -21,10 +23,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from summarizer import config  # noqa: E402
-from summarizer.datasets import load_qmsum, load_vtssum  # noqa: E402
+from summarizer.datasets import load_lectures, load_qmsum, load_vtssum  # noqa: E402
 from summarizer.pipeline import summarize_text  # noqa: E402
 
-LOADERS = {"qmsum": load_qmsum, "vtssum": load_vtssum}
+LOADERS = {"qmsum": load_qmsum, "vtssum": load_vtssum, "lectures": load_lectures}
 
 
 def save_json(path: Path, data: dict) -> None:
@@ -43,9 +45,16 @@ def main() -> None:
     parser.add_argument("--min-chunks", type=int, default=config.MIN_CHUNKS)
     parser.add_argument("--tag", help="Suffix for the output folder (for ablations)")
     parser.add_argument("--limit", type=int, help="Only the first N items (for testing)")
+    parser.add_argument("--ids-file", type=Path, help="Only the item ids listed in this file, one per line")
     args = parser.parse_args()
 
-    items = LOADERS[args.dataset]()[: args.limit]
+    items = LOADERS[args.dataset]()
+    if args.ids_file:
+        wanted = set(args.ids_file.read_text(encoding="utf-8").split())
+        items = [x for x in items if x["id"] in wanted]
+        if len(items) != len(wanted):
+            sys.exit(f"{args.ids_file}: {len(wanted) - len(items)} ids not found in {args.dataset}")
+    items = items[: args.limit]
     out_root = config.OUTPUT_DIR / "benchmarks" / (args.dataset + (f"_{args.tag}" if args.tag else ""))
     jobs = [(item, llm) for item in items for llm in args.llm]
     todo = [(item, llm) for item, llm in jobs if not (out_root / llm / f"{item['id']}.json").exists()]

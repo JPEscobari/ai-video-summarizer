@@ -70,3 +70,18 @@ def load_vtssum(n: int | None = VTSSUM_SAMPLE_SIZE, seed: int = VTSSUM_SAMPLE_SE
             "reference": " ".join(s["sent"] for s in sentences if s["label"] == 1),
         })
     return items
+
+
+def load_lectures(root: Path = config.OUTPUT_DIR) -> list[dict]:
+    """The 10 MIT OCW lecture clips, as transcribed by Whisper (no reference summary).
+
+    Reads outputs/lecture<N>.transcript.medium.json, written by run_video.py,
+    so the text is exactly what the main summaries were made from. There is no
+    reference summary, so these are rated by the LLM judge only.
+    """
+    paths = sorted(root.glob("lecture*.transcript.medium.json"),
+                   key=lambda p: int(p.name.split(".")[0].removeprefix("lecture")))
+    return [{"id": p.name.split(".")[0],
+             "transcript": json.loads(p.read_text(encoding="utf-8"))["transcript"],
+             "reference": ""}
+            for p in paths]

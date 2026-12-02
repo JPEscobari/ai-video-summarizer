@@ -5,6 +5,7 @@ Examples (from the project folder, with the venv active):
     python scripts/run_judge.py --set vtssum
     python scripts/run_judge.py --set qmsum
     python scripts/run_judge.py --set qmsum --limit 2   # quick test
+    python scripts/run_judge.py --set vtssum_nochunk    # an ablation folder in outputs/benchmarks
 
 Ratings go to outputs/judge/<set>/<llm>/<id>.json and can be stopped and
 restarted at any time. The judge sees the transcript each summarizer actually
@@ -23,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from summarizer import config  # noqa: E402
 from summarizer.clean import clean_text  # noqa: E402
-from summarizer.datasets import load_qmsum, load_vtssum  # noqa: E402
+from summarizer.datasets import load_lectures, load_qmsum, load_vtssum  # noqa: E402
 from summarizer.judge import CRITERIA, JUDGE_MODEL, rate  # noqa: E402
 
 
@@ -38,11 +39,17 @@ def lecture_items() -> list[dict]:
     return items
 
 
-def benchmark_items(dataset: str) -> list[dict]:
-    """Summaries of a benchmark, with the transcript from the dataset itself."""
-    transcripts = {x["id"]: x["transcript"] for x in {"qmsum": load_qmsum, "vtssum": load_vtssum}[dataset]()}
+LOADERS = {"qmsum": load_qmsum, "vtssum": load_vtssum, "lectures": load_lectures}
+
+
+def benchmark_items(folder: str) -> list[dict]:
+    """Summaries in outputs/benchmarks/<folder>, with the transcript from the dataset itself.
+
+    The folder is a dataset name, optionally with an ablation tag (vtssum_nochunk).
+    """
+    transcripts = {x["id"]: x["transcript"] for x in LOADERS[folder.split("_")[0]]()}
     items = []
-    for path in sorted((config.OUTPUT_DIR / "benchmarks" / dataset).glob("*/*.json")):
+    for path in sorted((config.OUTPUT_DIR / "benchmarks" / folder).glob("*/*.json")):
         d = json.loads(path.read_text(encoding="utf-8"))
         items.append({"id": d["id"], "llm": d["llm"], "transcript": transcripts[d["id"]], "summary": d["summary"]})
     return items
@@ -50,10 +57,14 @@ def benchmark_items(dataset: str) -> list[dict]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Rate summaries with the LLM judge.")
-    parser.add_argument("--set", required=True, choices=["lectures", "qmsum", "vtssum"])
+    parser.add_argument("--set", required=True,
+                        help="lectures (the main clip summaries), or a folder in outputs/benchmarks "
+                             "such as qmsum, vtssum or vtssum_nochunk")
     parser.add_argument("--limit", type=int, help="Only the first N summaries (for testing)")
     args = parser.parse_args()
 
+    if args.set != "lectures" and not (config.OUTPUT_DIR / "benchmarks" / args.set).is_dir():
+        sys.exit(f"No folder outputs/benchmarks/{args.set}")
     items = lecture_items() if args.set == "lectures" else benchmark_items(args.set)
     random.Random(config.SEED).shuffle(items)
     items = items[: args.limit]
