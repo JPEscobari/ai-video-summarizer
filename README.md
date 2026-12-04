@@ -32,7 +32,7 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `scripts/compare_conditions.py` | Compares an ablation with the main run (paired Wilcoxon per model) |
 | `scripts/make_rating_sheet.py` | Builds the blind sheet for rating 12 summaries by hand |
 | `scripts/judge_agreement.py` | Judge-vs-human Spearman correlation per criterion |
-| `app/streamlit_app.py` | Results page (charts, tables and a summary browser) |
+| `app/streamlit_app.py` | Web app entry point: About, Summarize a Video and Results pages (in `app/views/`) |
 | `tests/` | Unit tests |
 | `data/`, `outputs/` | Inputs and results (not committed) |
 
@@ -120,13 +120,17 @@ python scripts/make_rating_sheet.py
 python scripts/judge_agreement.py
 ```
 
-### Results page
+### Web app
 
 ```bash
 streamlit run app/streamlit_app.py     # then open http://localhost:8501 in a browser
 ```
 
-It reads the saved results in `outputs/` and `data/validation/` and never runs a model, so it opens instantly and works with the GPU busy. Tabs: overview, key findings, evaluation method, summary quality, speed, transcription, ablations, judge validation, and a browser for the summaries.
+Three pages, in a menu at the top:
+
+- **About**: the author, what the project is, and how the pipeline works.
+- **Summarize a Video**: upload a video (mp4, mkv, mov, webm, avi; up to 4 GB, set in `.streamlit/config.toml`) or pick a test clip, choose the model, and get the summary, a timestamped transcript and subtitles, with downloads. It needs FFmpeg, the GPU and Ollama; without them it explains what is missing. One video is processed at a time.
+- **Results**: the evaluation results, read from `outputs/` and `data/validation/` (it never runs a model, so it works with the GPU busy). Tabs: overview, key findings, evaluation method, summary quality, speed, transcription, ablations, judge validation, and a browser for the summaries.
 
 The judge needs a Gemini API key in a `.env` file in the project folder (`GEMINI_API_KEY=...`; the file is git-ignored). It uses `gemini-3.6-flash` on the paid tier: on the free tier, Flash was overloaded and Flash-Lite missed factual errors in testing. The main experiment uses about 3M input and 0.5M output tokens.
 
