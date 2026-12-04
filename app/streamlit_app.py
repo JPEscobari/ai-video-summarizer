@@ -127,30 +127,31 @@ def show(chart: alt.Chart, table: pd.DataFrame, caption: str | None = None) -> N
 ASSETS = Path(__file__).resolve().parent / "assets"
 AUTHOR = {
     "name": "JP Escobari",
-    "affiliation": "Nova Southeastern University · CISC 670 Artificial Intelligence",
+    "affiliation": "Nova Southeastern University · College of Computing, AI and Cybersecurity ",
     "links": {"LinkedIn": "https://www.linkedin.com/in/juanpabloescobari", "GitHub": "https://github.com/JPEscobari"},
-    # Draft introduction, in the author's voice: edit freely
     "intro": (
-        "Hi, I'm JP. Recorded lectures and meetings are everywhere, but watching them again takes hours. "
-        "AI can summarize them, yet most tools send your recordings to a paid cloud service. I wanted to know "
-        "whether free AI models running on an ordinary laptop can do the job well, so I built a pipeline that "
-        "turns a video into a written summary entirely on my own computer, and compared two popular models "
-        "on 10 lecture clips, 50 recorded lectures and talks, and 35 meetings."
+        "**A note from the Author:** \n\n"
+        "_AI can summarize videos, but most tools send your recordings to a paid cloud service._ \n\n _**I wanted to know "
+        "whether free AI models running on a gaming laptop can do the job well**, so I built a pipeline that "
+        "turns a video into a written summary entirely on my own computer, and compared two popular free models "
+        "on 10 lecture clips, 50 recorded lectures and talks, and 35 meetings. "
+        "These are the results of my research._\n\n"
+        "**- JP**"
     ),
 }
 
 
 def author_header() -> None:
-    """Photo (framed as a circle), name, affiliation, links and a short introduction."""
+    """Photo, name, affiliation, links and an intro."""
     import base64
 
     photo = ASSETS / "profile.png"
-    left, right = st.columns([1, 5], vertical_alignment="center")
+    left, right = st.columns([1, 4], vertical_alignment="center")
     if photo.exists():
         data = base64.b64encode(photo.read_bytes()).decode()
         left.markdown(
-            f'<img src="data:image/png;base64,{data}" alt="Photo of {AUTHOR["name"]}" '
-            'style="width:100%;max-width:150px;aspect-ratio:1;border-radius:50%;object-fit:cover;display:block;">',
+            f'<img src="data:image/png;base64,{data}" alt="Photo of JP Escobari" '
+            'style="width:100%;max-width:235px;aspect-ratio:1;border-radius:50%;object-fit:cover;display:block;">',
             unsafe_allow_html=True)
     links = " · ".join(f"[{name}]({url})" for name, url in AUTHOR["links"].items())
     right.markdown(f"### {AUTHOR['name']}\n{AUTHOR['affiliation']}  \n{links}")
@@ -198,31 +199,30 @@ GLOSSARY = """
 
 author_header()
 st.divider()
-st.title("AI Video Summarizer: Llama 3 8B vs Mistral 7B")
+st.title("AI Video Summarizer: Comparing Llama 3 8B to Mistral 7B")
 st.markdown(
-    "Can free AI models running on a laptop summarize lectures and meetings well? This project compares two "
-    "**open-weight** language models, **Llama 3 8B** (by Meta) and **Mistral 7B** (by Mistral AI). *Open-weight* "
-    "means anyone can download them and run them on their own computer, with no cloud service or subscription. "
-    "Here both run on a gaming laptop (NVIDIA RTX 4050, 6 GB of GPU memory), compressed to 4-bit precision so "
-    "they fit."
+    "This project compares two open-weight language models, **Llama 3 8B** (by Meta) and **Mistral 7B** (by Mistral AI). \n\n"
+    "Anyone can download these models and run them on their own computer, with no cloud service or subscription. "
+    "In this case, I ran both on a gaming laptop (NVIDIA RTX 4050, 6 GB of GPU memory)"
 )
-st.markdown(
-    "**How a video becomes a summary.** The audio is extracted from the video and turned into text with Whisper, a "
-    "speech-recognition model. A transcript is often too long for the model to read at once, so it is summarized "
-    "with **map-reduce**: the transcript is cut into chunks of about 1,000 words, the model summarizes each chunk "
-    "(*map*), and then combines those partial summaries into one final summary (*reduce*)."
-)
+st.subheader("How a video becomes a summary")
 st.graphviz_chart(PIPELINE_DOT)
 st.markdown(
-    "**How the summaries were evaluated.** By comparing them with reference summaries (ROUGE and BERTScore), by "
-    "having another AI model grade them with a rubric (the *LLM judge*), by measuring speed, and by checking the "
-    "AI grader against my own ratings of 12 summaries."
+    """
+1. **Extract the audio** from the video.
+2. **Transcribe it** into text with Whisper (a model that recognizes speech).
+3. **Cut the transcript into chunks** of about 1,000 words, because a transcript is often too long for the model
+   to read at once.
+4. **Summarize each chunk** (*map*).
+5. **Combine the partial summaries** into one final summary (*reduce*).
+.
+"""
 )
-with st.expander("Terms used on this page"):
+with st.expander("Important technical terms used on this page"):
     st.markdown(GLOSSARY)
 
-tabs = st.tabs(["Overview", "Summary quality", "Speed", "Transcription", "Ablations", "Judge validation",
-                "Browse summaries"])
+tabs = st.tabs(["Overview", "Key findings", "Evaluation method", "Summary quality", "Speed", "Transcription",
+                "Ablations", "Judge validation", "Browse summaries"])
 
 judge = {s: load("judge_scores", s) for s in R.SET_NAMES}
 refs = {s: load("reference_scores", s) for s in ("vtssum", "qmsum")}
@@ -230,13 +230,18 @@ speed = load("speed_and_length")
 
 # ----- Overview -----
 with tabs[0]:
-    st.markdown("The models were tested on three sets of transcripts: **10 six-minute clips** of MIT "
-                "OpenCourseWare lectures (processed from the video), **50 recorded lectures and talks** from the "
-                "VT-SSum dataset, and **35 meetings** (product design, research and parliamentary committee "
-                "meetings) from the QMSum dataset.")
+    st.markdown(
+        """
+The models were tested on three sets of transcripts:
+
+- **10 six-minute clips** of MIT OpenCourseWare lectures (processed from the video)
+- **50 recorded lectures and talks** from the VT-SSum dataset
+- **35 meetings** (product design, research and parliamentary committee meetings) from the QMSum dataset
+"""
+    )
     st.subheader("Grade from the AI judge, by test set")
     st.caption("Average of the four criteria on a 1-5 scale (higher is better), graded twice by Gemini 3.6 Flash "
-               "and averaged. Pairs = transcripts summarized by both models.")
+               "and averaged.")
     cols = st.columns(3)
     for col, (s, name) in zip(cols, R.SET_NAMES.items()):
         df = judge[s].assign(model=judge[s]["llm"].map(R.LLM_NAMES))
@@ -252,7 +257,8 @@ with tabs[0]:
         col.caption(f"p = {p_text(p)}: " + ("a real difference (statistically significant)" if p < 0.05
                                              else "no clear difference (could be chance)"))
 
-    st.subheader("Key findings")
+# ----- Key findings -----
+with tabs[1]:
     q = model_comparison(judge["qmsum"].assign(model=judge["qmsum"]["llm"].map(R.LLM_NAMES)), JUDGE_METRICS)
     spd = speed.assign(model=speed["llm"].map(R.LLM_NAMES)).groupby("model")["seconds_per_1000_words"].mean()
     length = speed.assign(model=speed["llm"].map(R.LLM_NAMES)).groupby("model")["summary_words"].mean()
@@ -276,10 +282,24 @@ with tabs[0]:
 """
     )
 
+# ----- Evaluation method -----
+with tabs[2]:
+    st.markdown(
+        """
+- :material/compare: **Compared with reference summaries:** ROUGE and BERTScore measure how close each summary is to
+  one written for the dataset. *(Summary quality tab)*
+- :material/gavel: **Graded by an AI judge:** Another AI model (Gemini) scores each summary with a rubric: coverage,
+  factual accuracy, coherence and conciseness. *(Summary quality tab)*
+- :material/speed: **Timed:** Seconds per 1,000 words of transcript, on the same laptop for both models.
+  *(Speed tab)*
+- :material/fact_check: **Judge checked by hand:** I rated 12 summaries myself and compared my grades with the
+  AI judge's. *(Judge validation tab)*
+"""
+    )
+
 # ----- Summary quality -----
-with tabs[1]:
-    st.markdown("**How good are the summaries?** Grades from the AI judge, and similarity to the reference "
-                "summaries. Higher is better for every score on this tab.")
+with tabs[3]:
+    st.markdown("Higher means better quality for every score on this tab.")
     s = st.radio("Test set", list(R.SET_NAMES), format_func=R.SET_NAMES.get, horizontal=True, key="quality_set")
     df = judge[s].assign(model=judge[s]["llm"].map(R.LLM_NAMES))
     st.subheader("LLM judge (Gemini)")
@@ -292,21 +312,10 @@ with tabs[1]:
              f"{len(df) // 2} transcripts. The judge gave identical scores in both of its ratings for "
              f"{df['same_both_runs'].sum()} of {len(df)} summaries.")
 
-    st.subheader("Reference-based metrics")
-    if s == "lectures":
-        st.info("The lecture clips have no reference summary, so they are rated by the judge only.")
-    else:
-        rdf = refs[s].assign(model=refs[s]["llm"].map(R.LLM_NAMES))
-        show(bars(tidy(rdf, R.ROUGE_COLUMNS, ["model"]), "Metric", f"ROUGE F1 and BERTScore, {R.SET_NAMES[s]}"),
-             model_comparison(rdf, R.ROUGE_COLUMNS + ["summary_words"]),
-             "BERTScore is rescaled with its baseline, so 0 means unrelated text. "
-             + ("VT-SSum references are long extracts of the lecture, longer than BERTScore's 512-token limit, so "
-                "its BERTScore is not informative and longer summaries get higher ROUGE recall."
-                if s == "vtssum" else "QMSum references are short human-written summaries."))
+    
 
 # ----- Speed -----
-with tabs[2]:
-    st.markdown("**How fast is each model, and how long are its summaries?** Lower times are better.")
+with tabs[4]:
     sp = speed.assign(model=speed["llm"].map(R.LLM_NAMES), Set=speed["set"].map(R.SET_NAMES))
     st.subheader("Summarization speed")
     show(bars(tidy(sp, ["seconds_per_1000_words"], ["Set", "model"]), "Set",
@@ -338,11 +347,11 @@ with tabs[2]:
                    "for both models; only summarization differs.")
 
 # ----- Transcription -----
-with tabs[3]:
+with tabs[5]:
     w = load("wer")
-    st.markdown("**How accurate is the speech-to-text step?** Whisper's transcripts of the 10 lecture clips, "
-                "compared word by word with MIT's official transcripts. Lower is better: 5% means about 1 word "
-                "in 20 is wrong.")
+    st.markdown("**Speech-to-text step accuracy.** Whisper's transcripts of the 10 lecture clips, "
+                "compared word by word with MIT's official transcripts (lower is better)"
+                )
     st.subheader("Whisper medium word error rate on the lecture clips")
     if w.empty:
         st.info("No WER results yet: run scripts/eval_wer.py.")
@@ -364,7 +373,7 @@ with tabs[3]:
                        "so it counts fewer differences that are not real errors.")
 
 # ----- Ablations -----
-with tabs[4]:
+with tabs[6]:
     st.markdown("**Does the map-reduce design matter?** Two experiments that change one part of it: the size "
                 "of the chunks, and not chunking at all.")
     st.subheader("Chunk size (QMSum meetings)")
@@ -448,7 +457,7 @@ with tabs[4]:
              "(fewer statements that can be wrong) and the lower ROUGE on VT-SSum's long references.")
 
 # ----- Judge validation -----
-with tabs[5]:
+with tabs[7]:
     ag = load("judge_agreement")
     st.markdown("**Can the AI judge be trusted?** I graded 12 summaries myself with the same rubric, without "
                 "knowing which model wrote them, and compared my grades with the judge's.")
@@ -493,7 +502,7 @@ with tabs[5]:
              "Overlapping points are spread sideways slightly.")
 
 # ----- Browse -----
-with tabs[6]:
+with tabs[8]:
     st.markdown("**Read the summaries yourself.** Pick a transcript to see both models' summaries side by side, "
                 "with the judge's grades and any mistakes it found.")
     s = st.radio("Test set", list(R.SET_NAMES), format_func=R.SET_NAMES.get, horizontal=True, key="browse_set")

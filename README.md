@@ -126,7 +126,7 @@ python scripts/judge_agreement.py
 streamlit run app/streamlit_app.py     # then open http://localhost:8501 in a browser
 ```
 
-It reads the saved results in `outputs/` and `data/validation/` and never runs a model, so it opens instantly and works with the GPU busy. Tabs: overview, summary quality, speed, transcription, ablations, judge validation, and a browser for the summaries.
+It reads the saved results in `outputs/` and `data/validation/` and never runs a model, so it opens instantly and works with the GPU busy. Tabs: overview, key findings, evaluation method, summary quality, speed, transcription, ablations, judge validation, and a browser for the summaries.
 
 The judge needs a Gemini API key in a `.env` file in the project folder (`GEMINI_API_KEY=...`; the file is git-ignored). It uses `gemini-3.6-flash` on the paid tier: on the free tier, Flash was overloaded and Flash-Lite missed factual errors in testing. The main experiment uses about 3M input and 0.5M output tokens.
 
