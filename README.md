@@ -20,6 +20,7 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `src/summarizer/datasets.py` | Loads QMSum and the VT-SSum sample as (id, transcript, reference) |
 | `src/summarizer/metrics.py` | Evaluation metrics (WER, with basic and Whisper-style normalization) |
 | `src/summarizer/reference.py` | Reference transcripts for clips (reads OCW PDFs, aligns the clip) |
+| `src/summarizer/results.py` | Loads all saved results into tables for the results page |
 | `scripts/run_video.py` | Command-line tool for one video |
 | `scripts/eval_wer.py` | Whisper WER on every clip with a reference, saved to `outputs/wer.csv` |
 | `scripts/run_benchmark.py` | Summarizes QMSum or the VT-SSum sample with both LLMs (resumable) |
@@ -27,6 +28,11 @@ video ──FFmpeg──▶ 16 kHz WAV ──Whisper──▶ transcript ──c
 | `scripts/run_judge.py` | Rates every summary with the Gemini judge (4-criterion rubric, resumable) |
 | `scripts/check_prompts.py` | Checks the prompts on held-out dev passages (no preface lines) |
 | `scripts/make_clip.py` | Cuts a test clip from a full lecture, with its reference transcript |
+| `scripts/select_nochunk.py` | Picks the transcripts that fit in one prompt (no-chunking ablation) |
+| `scripts/compare_conditions.py` | Compares an ablation with the main run (paired Wilcoxon per model) |
+| `scripts/make_rating_sheet.py` | Builds the blind sheet for rating 12 summaries by hand |
+| `scripts/judge_agreement.py` | Judge-vs-human Spearman correlation per criterion |
+| `app/streamlit_app.py` | Results page (charts, tables and a summary browser) |
 | `tests/` | Unit tests |
 | `data/`, `outputs/` | Inputs and results (not committed) |
 
@@ -101,7 +107,26 @@ python scripts/eval_summaries.py --dataset vtssum   # ROUGE + BERTScore -> outpu
 python scripts/eval_summaries.py --dataset qmsum
 
 python scripts/run_judge.py --set lectures         # Gemini judge; also --set vtssum / qmsum
+
+# Ablations
+python scripts/run_benchmark.py --dataset qmsum --chunk-size 500 --tag chunk500     # also 1500
+python scripts/select_nochunk.py                    # transcripts that fit in one prompt -> splits/
+python scripts/run_benchmark.py --dataset vtssum --chunk-size 3000 --min-chunks 1 \
+    --ids-file splits/nochunk_vtssum.txt --tag nochunk                              # also --dataset lectures
+python scripts/compare_conditions.py --base qmsum --other qmsum_chunk500 qmsum_chunk1500
+
+# Judge validation: build the blind sheet, rate in data/validation/human_ratings.csv, then
+python scripts/make_rating_sheet.py
+python scripts/judge_agreement.py
 ```
+
+### Results page
+
+```bash
+streamlit run app/streamlit_app.py     # then open http://localhost:8501 in a browser
+```
+
+It reads the saved results in `outputs/` and `data/validation/` and never runs a model, so it opens instantly and works with the GPU busy. Tabs: overview, summary quality, speed, transcription, ablations, judge validation, and a browser for the summaries.
 
 The judge needs a Gemini API key in a `.env` file in the project folder (`GEMINI_API_KEY=...`; the file is git-ignored). It uses `gemini-3.6-flash` on the paid tier: on the free tier, Flash was overloaded and Flash-Lite missed factual errors in testing. The main experiment uses about 3M input and 0.5M output tokens.
 
