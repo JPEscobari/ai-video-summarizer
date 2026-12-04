@@ -10,7 +10,7 @@ from pathlib import Path
 from . import config
 from .audio import extract_audio
 from .clean import clean_text
-from .summarize import summarize, warm_up
+from .summarize import summarize, unload_models, warm_up
 from .transcribe import free_gpu_memory, segments_to_text, transcribe
 
 SUPPORTED_EXTENSIONS = {".mp4", ".mkv", ".mov", ".webm", ".avi"}
@@ -70,6 +70,7 @@ def run_video(video_path: str | Path, llm: str, out_dir: str | Path = config.OUT
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    unload_models()     # an LLM left loaded by an earlier run would leave no room for Whisper
     trans = transcribe_video(video_path, out_dir)
     free_gpu_memory()  # Whisper and the LLM take turns on the 6 GB GPU
     summ = summarize_text(trans["transcript"], llm, chunk_size, min_chunks)

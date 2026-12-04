@@ -1,0 +1,6 @@
+# Streamlit settings for app/streamlit_app.py (read when run from the project folder)
+[server]
+maxUploadSize = 4096   # MB; a full one-hour lecture video can be several hundred MB
+
+[browser]
+gatherUsageStats = false

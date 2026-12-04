@@ -83,6 +83,20 @@ def warm_up(model: str) -> None:
     generate(WARMUP_PROMPT, model)  # loads the model again
 
 
+def unload_models() -> None:
+    """Unload every summarizer model from Ollama, to free the GPU for Whisper.
+
+    Ollama keeps a model loaded for 5 minutes after its last use. Whisper medium
+    and an 8B model do not fit in 6 GB together, so this runs before each
+    transcription. Does nothing if Ollama is not running.
+    """
+    for model in config.LLMS.values():
+        try:
+            requests.post(f"{config.OLLAMA_URL}/api/generate", json={"model": model, "keep_alive": 0}, timeout=60)
+        except requests.RequestException:
+            pass
+
+
 def summarize(text: str, model: str, chunk_size: int = config.CHUNK_WORDS,
               min_chunks: int = config.MIN_CHUNKS) -> dict:
     """Summarize a transcript and return the final summary plus the steps.
