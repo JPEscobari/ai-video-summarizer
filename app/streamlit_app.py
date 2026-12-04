@@ -124,9 +124,102 @@ def show(chart: alt.Chart, table: pd.DataFrame, caption: str | None = None) -> N
 
 # ---------- page ----------
 
+ASSETS = Path(__file__).resolve().parent / "assets"
+AUTHOR = {
+    "name": "JP Escobari",
+    "affiliation": "Nova Southeastern University · CISC 670 Artificial Intelligence",
+    "links": {"LinkedIn": "https://www.linkedin.com/in/juanpabloescobari", "GitHub": "https://github.com/JPEscobari"},
+    # Draft introduction, in the author's voice: edit freely
+    "intro": (
+        "Hi, I'm JP. Recorded lectures and meetings are everywhere, but watching them again takes hours. "
+        "AI can summarize them, yet most tools send your recordings to a paid cloud service. I wanted to know "
+        "whether free AI models running on an ordinary laptop can do the job well, so I built a pipeline that "
+        "turns a video into a written summary entirely on my own computer, and compared two popular models "
+        "on 10 lecture clips, 50 recorded lectures and talks, and 35 meetings."
+    ),
+}
+
+
+def author_header() -> None:
+    """Photo (framed as a circle), name, affiliation, links and a short introduction."""
+    import base64
+
+    photo = ASSETS / "profile.png"
+    left, right = st.columns([1, 5], vertical_alignment="center")
+    if photo.exists():
+        data = base64.b64encode(photo.read_bytes()).decode()
+        left.markdown(
+            f'<img src="data:image/png;base64,{data}" alt="Photo of {AUTHOR["name"]}" '
+            'style="width:100%;max-width:150px;aspect-ratio:1;border-radius:50%;object-fit:cover;display:block;">',
+            unsafe_allow_html=True)
+    links = " · ".join(f"[{name}]({url})" for name, url in AUTHOR["links"].items())
+    right.markdown(f"### {AUTHOR['name']}\n{AUTHOR['affiliation']}  \n{links}")
+    right.markdown(AUTHOR["intro"])
+
+
+PIPELINE_DOT = """
+digraph {
+  rankdir=LR; bgcolor="transparent"; nodesep=0.25; ranksep=0.35;
+  node [shape=box, style="rounded", fontname="sans-serif", fontsize=11, color="#888888", fontcolor="#888888"];
+  edge [color="#888888", arrowsize=0.7];
+  video [label="Video"]; audio [label="Audio\\n(FFmpeg)"]; text [label="Transcript\\n(Whisper)"];
+  chunks [label="Chunks of\\n~1,000 words"]; parts [label="One summary\\nper chunk"]; final [label="Final\\nsummary"];
+  video -> audio -> text -> chunks;
+  chunks -> parts [label="map", fontsize=10, fontcolor="#888888"];
+  parts -> final [label="reduce", fontsize=10, fontcolor="#888888"];
+}
+"""
+
+GLOSSARY = """
+- **LLM (large language model):** an AI model that reads and writes text, like the ones behind chatbots.
+- **Open-weight model:** a model whose trained parameters ("weights") are published, so anyone can download it and
+  run it on their own hardware, without an internet service or subscription.
+- **4-bit quantization:** storing the model's numbers with fewer bits so it fits in a laptop GPU's memory, at a
+  small cost in accuracy.
+- **Map-reduce:** summarizing a long text in two steps: summarize each piece separately (map), then combine the
+  piece summaries into one (reduce).
+- **Reference summary:** a summary written by a person (or, for VT-SSum, sentences selected from the lecture) that
+  the models' summaries are compared against.
+- **ROUGE:** how many words and word sequences a summary shares with the reference summary (0 to 1, higher is
+  closer). ROUGE-1 counts single words, ROUGE-2 pairs of words, ROUGE-L the longest shared sequence.
+- **BERTScore:** like ROUGE, but compares meaning instead of exact words, using another AI model. Rescaled so that
+  0 means unrelated text.
+- **LLM judge:** a different AI model (Google's Gemini) that reads the transcript and a summary and grades the
+  summary from 1 to 5 on coverage, factual accuracy, coherence and conciseness, following a fixed rubric.
+- **WER (word error rate):** the share of words the speech-to-text step got wrong, compared with an official
+  transcript. Lower is better.
+- **Paired Wilcoxon test, p < 0.05:** a statistical test that compares the two models on the same transcripts. A
+  p-value below 0.05 means the difference is unlikely to be due to chance ("significant").
+- **Spearman correlation (ρ):** how well two sets of scores agree in ranking, from -1 to 1. 1 means the judge
+  ranks the summaries exactly like the human does.
+- **Ablation:** changing one part of the system (here, the chunk size or the chunking itself) to see how much it
+  matters.
+"""
+
+author_header()
+st.divider()
 st.title("AI Video Summarizer: Llama 3 8B vs Mistral 7B")
-st.caption("Results of the CISC 670 project: open-weight LLMs (4-bit, Ollama) summarizing lecture and meeting "
-           "transcripts with map-reduce, on an RTX 4050 laptop GPU (6 GB).")
+st.markdown(
+    "Can free AI models running on a laptop summarize lectures and meetings well? This project compares two "
+    "**open-weight** language models, **Llama 3 8B** (by Meta) and **Mistral 7B** (by Mistral AI). *Open-weight* "
+    "means anyone can download them and run them on their own computer, with no cloud service or subscription. "
+    "Here both run on a gaming laptop (NVIDIA RTX 4050, 6 GB of GPU memory), compressed to 4-bit precision so "
+    "they fit."
+)
+st.markdown(
+    "**How a video becomes a summary.** The audio is extracted from the video and turned into text with Whisper, a "
+    "speech-recognition model. A transcript is often too long for the model to read at once, so it is summarized "
+    "with **map-reduce**: the transcript is cut into chunks of about 1,000 words, the model summarizes each chunk "
+    "(*map*), and then combines those partial summaries into one final summary (*reduce*)."
+)
+st.graphviz_chart(PIPELINE_DOT)
+st.markdown(
+    "**How the summaries were evaluated.** By comparing them with reference summaries (ROUGE and BERTScore), by "
+    "having another AI model grade them with a rubric (the *LLM judge*), by measuring speed, and by checking the "
+    "AI grader against my own ratings of 12 summaries."
+)
+with st.expander("Terms used on this page"):
+    st.markdown(GLOSSARY)
 
 tabs = st.tabs(["Overview", "Summary quality", "Speed", "Transcription", "Ablations", "Judge validation",
                 "Browse summaries"])
@@ -137,9 +230,13 @@ speed = load("speed_and_length")
 
 # ----- Overview -----
 with tabs[0]:
-    st.subheader("Judge's overall score by test set")
-    st.caption("Mean of the four criteria (1-5), rated twice by Gemini 3.6 Flash and averaged. "
-               "Pairs = transcripts summarized by both models.")
+    st.markdown("The models were tested on three sets of transcripts: **10 six-minute clips** of MIT "
+                "OpenCourseWare lectures (processed from the video), **50 recorded lectures and talks** from the "
+                "VT-SSum dataset, and **35 meetings** (product design, research and parliamentary committee "
+                "meetings) from the QMSum dataset.")
+    st.subheader("Grade from the AI judge, by test set")
+    st.caption("Average of the four criteria on a 1-5 scale (higher is better), graded twice by Gemini 3.6 Flash "
+               "and averaged. Pairs = transcripts summarized by both models.")
     cols = st.columns(3)
     for col, (s, name) in zip(cols, R.SET_NAMES.items()):
         df = judge[s].assign(model=judge[s]["llm"].map(R.LLM_NAMES))
@@ -152,7 +249,8 @@ with tabs[0]:
         a, b = col.columns(2)
         a.metric("Llama 3 8B", f"{means['Llama 3 8B']:.2f}")
         b.metric("Mistral 7B", f"{means['Mistral 7B']:.2f}")
-        col.caption(f"Paired Wilcoxon p = {p_text(p)}" + (" (significant)" if p < 0.05 else " (not significant)"))
+        col.caption(f"p = {p_text(p)}: " + ("a real difference (statistically significant)" if p < 0.05
+                                             else "no clear difference (could be chance)"))
 
     st.subheader("Key findings")
     q = model_comparison(judge["qmsum"].assign(model=judge["qmsum"]["llm"].map(R.LLM_NAMES)), JUDGE_METRICS)
@@ -160,24 +258,28 @@ with tabs[0]:
     length = speed.assign(model=speed["llm"].map(R.LLM_NAMES)).groupby("model")["summary_words"].mean()
     st.markdown(
         f"""
-- **Coverage vs accuracy.** On every test set, the judge gave Mistral 7B higher coverage and Llama 3 8B higher
-  factual accuracy. The gap is largest on the long QMSum meetings (factual accuracy
+- **Coverage vs accuracy.** On every test set, the judge found that Mistral 7B covers more of the transcript,
+  while Llama 3 8B makes fewer factual mistakes. The gap is largest on the long QMSum meetings (factual accuracy
   {q.loc[q.Metric == 'Factual accuracy', 'Llama 3 8B'].item():.2f} vs
-  {q.loc[q.Metric == 'Factual accuracy', 'Mistral 7B'].item():.2f}), where Llama 3 8B also wins overall.
+  {q.loc[q.Metric == 'Factual accuracy', 'Mistral 7B'].item():.2f} out of 5), where Llama 3 8B also wins
+  overall.
 - **Speed.** Llama 3 8B is faster on every set: {spd['Llama 3 8B']:.1f} vs {spd['Mistral 7B']:.1f} seconds per
   1,000 words of transcript, averaged over all summaries.
 - **Length.** Mistral 7B's summaries are about twice as long ({length['Mistral 7B']:.0f} vs
   {length['Llama 3 8B']:.0f} words on average). Longer summaries tend to cover more and make more errors, and
   they score differently on ROUGE, so read every quality comparison with length in mind.
-- **Map-reduce** is needed for long meetings (they do not fit in one prompt), but on transcripts that do fit,
-  sending the whole text at once was faster and more factually accurate (see Ablations).
-- **The judge** agreed with a human rater on coverage (Spearman 0.68) but could not be confirmed on the other
-  criteria with 12 summaries (see Judge validation).
+- **Map-reduce** is what makes long meetings possible at all: they are too long for the models to read at once.
+  But on transcripts short enough to fit, giving the model the whole text at once was faster and more factually
+  accurate (see Ablations).
+- **Can the AI judge be trusted?** Its grades agreed with my own on coverage (Spearman 0.68), but with only 12
+  hand-rated summaries the agreement on the other criteria could not be confirmed (see Judge validation).
 """
     )
 
 # ----- Summary quality -----
 with tabs[1]:
+    st.markdown("**How good are the summaries?** Grades from the AI judge, and similarity to the reference "
+                "summaries. Higher is better for every score on this tab.")
     s = st.radio("Test set", list(R.SET_NAMES), format_func=R.SET_NAMES.get, horizontal=True, key="quality_set")
     df = judge[s].assign(model=judge[s]["llm"].map(R.LLM_NAMES))
     st.subheader("LLM judge (Gemini)")
@@ -204,6 +306,7 @@ with tabs[1]:
 
 # ----- Speed -----
 with tabs[2]:
+    st.markdown("**How fast is each model, and how long are its summaries?** Lower times are better.")
     sp = speed.assign(model=speed["llm"].map(R.LLM_NAMES), Set=speed["set"].map(R.SET_NAMES))
     st.subheader("Summarization speed")
     show(bars(tidy(sp, ["seconds_per_1000_words"], ["Set", "model"]), "Set",
@@ -237,6 +340,9 @@ with tabs[2]:
 # ----- Transcription -----
 with tabs[3]:
     w = load("wer")
+    st.markdown("**How accurate is the speech-to-text step?** Whisper's transcripts of the 10 lecture clips, "
+                "compared word by word with MIT's official transcripts. Lower is better: 5% means about 1 word "
+                "in 20 is wrong.")
     st.subheader("Whisper medium word error rate on the lecture clips")
     if w.empty:
         st.info("No WER results yet: run scripts/eval_wer.py.")
@@ -259,6 +365,8 @@ with tabs[3]:
 
 # ----- Ablations -----
 with tabs[4]:
+    st.markdown("**Does the map-reduce design matter?** Two experiments that change one part of it: the size "
+                "of the chunks, and not chunking at all.")
     st.subheader("Chunk size (QMSum meetings)")
     ch = load("chunk_ablation")
     if ch.empty:
@@ -342,6 +450,8 @@ with tabs[4]:
 # ----- Judge validation -----
 with tabs[5]:
     ag = load("judge_agreement")
+    st.markdown("**Can the AI judge be trusted?** I graded 12 summaries myself with the same rubric, without "
+                "knowing which model wrote them, and compared my grades with the judge's.")
     st.subheader("Does the judge agree with a human rater?")
     if ag.empty:
         st.info("No human ratings yet: fill in data/validation/human_ratings.csv and run "
@@ -384,6 +494,8 @@ with tabs[5]:
 
 # ----- Browse -----
 with tabs[6]:
+    st.markdown("**Read the summaries yourself.** Pick a transcript to see both models' summaries side by side, "
+                "with the judge's grades and any mistakes it found.")
     s = st.radio("Test set", list(R.SET_NAMES), format_func=R.SET_NAMES.get, horizontal=True, key="browse_set")
     sm = load("summaries", s)
     if sm.empty:
