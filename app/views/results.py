@@ -102,7 +102,17 @@ with tabs[3]:
              f"{len(df) // 2} transcripts. The judge gave identical scores in both of its ratings for "
              f"{df['same_both_runs'].sum()} of {len(df)} summaries.")
 
-    
+    st.subheader("Reference-based metrics")
+    if s == "lectures":
+        st.info("The lecture clips have no reference summary, so they are rated by the judge only.")
+    else:
+        rdf = refs[s].assign(model=refs[s]["llm"].map(R.LLM_NAMES))
+        show(bars(tidy(rdf, R.ROUGE_COLUMNS, ["model"]), "Metric", f"ROUGE F1 and BERTScore, {R.SET_NAMES[s]}"),
+             model_comparison(rdf, R.ROUGE_COLUMNS + ["summary_words"]),
+             "BERTScore is rescaled with its baseline, so 0 means unrelated text. "
+             + ("VT-SSum references are long extracts of the lecture, longer than BERTScore's 512-token limit, so "
+                "its BERTScore is not informative and longer summaries get higher ROUGE recall."
+                if s == "vtssum" else "QMSum references are short human-written summaries."))
 
 # ----- Speed -----
 with tabs[4]:

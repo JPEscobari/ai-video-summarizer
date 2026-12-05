@@ -22,7 +22,6 @@ st.markdown(
    to read at once.
 4. **Summarize each chunk** (*map*).
 5. **Combine the partial summaries** into one final summary (*reduce*).
-.
 """
 )
 with st.expander("Important technical terms used on this page"):
